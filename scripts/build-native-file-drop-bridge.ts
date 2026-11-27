@@ -1,22 +1,26 @@
 import { mkdirSync } from "node:fs";
 import path from "node:path";
 
-if (process.platform !== "darwin") process.exit(0);
+if (process.platform !== "darwin" && process.platform !== "win32") process.exit(0);
 
 const projectRoot = path.resolve(import.meta.dir, "..");
+const windows = process.platform === "win32";
 const sourcePath = path.join(
   projectRoot,
-  "native/macos/LocalFileDropBridge.mm"
+  windows ? "native/windows/LocalFileDropBridge.cpp" : "native/macos/LocalFileDropBridge.mm"
 );
-const outputDirectory = path.join(projectRoot, "native/macos/build");
+const outputDirectory = path.join(projectRoot, windows ? "native/windows/build" : "native/macos/build");
 const outputPath = path.join(
   outputDirectory,
-  "libSubtitleDuckFileDropBridge.dylib"
+  windows ? "SubtitleDuckFileDropBridge.dll" : "libSubtitleDuckFileDropBridge.dylib"
 );
 
 mkdirSync(outputDirectory, { recursive: true });
 
-const result = Bun.spawnSync([
+const result = Bun.spawnSync(windows ? [
+  "zig", "c++", sourcePath, "-o", outputPath, "-shared", "-O2",
+  "-DUNICODE", "-D_UNICODE", "-lole32", "-lshell32", "-lgdi32", "-luuid",
+] : [
   "xcrun",
   "--sdk",
   "macosx",
@@ -31,7 +35,7 @@ const result = Bun.spawnSync([
   "-shared",
   "-install_name",
   "@executable_path/libSubtitleDuckFileDropBridge.dylib",
-]);
+], { cwd: outputDirectory });
 
 if (result.exitCode !== 0) {
   process.stderr.write(result.stderr.toString());

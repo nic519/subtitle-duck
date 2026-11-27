@@ -11,6 +11,7 @@ async function runFixture(wrapped: boolean) {
       : {
           "subtitle-duck/bin/launcher.exe": "real launcher",
           "subtitle-duck/bin/bun.exe": "runtime",
+          "subtitle-duck/bin/SubtitleDuckFileDropBridge.dll": "file drop bridge",
           "subtitle-duck/Resources/version.json": "{}",
           "subtitle-duck/Resources/main.js": "bootstrap",
           "subtitle-duck/Resources/app/bun/index.js": "app",

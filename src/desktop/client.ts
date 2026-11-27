@@ -12,6 +12,8 @@ import {
   createSubtitleGenerationTaskSession,
 } from "../subtitle-mux/subtitleGenerationTaskSession";
 import type { WhisperTimeRange } from "./transcription/whisperTranscription";
+import { dispatchWindowsFileDrag, observeWindowsDropRects } from "../local-file-import/windowsFileDrop";
+import { detectUiPlatform } from "../utils/platform";
 
 const isElectrobun = Boolean(window.__electrobun);
 type Listener<T> = (value: T) => void;
@@ -26,6 +28,7 @@ const rpc = isElectrobun
       handlers: {
         requests: {},
         messages: {
+          windowsFileDrag: dispatchWindowsFileDrag,
           subtitleMuxProgress: (progress) => muxListeners.forEach((listener) => listener(progress)),
           subtitleTranslationProgress: (progress) => translationListeners.forEach((listener) => listener(progress)),
           whisperTranscriptionProgress: (progress) => transcriptionListeners.forEach((listener) => listener(progress)),
@@ -37,6 +40,9 @@ const rpc = isElectrobun
 const electrobun = (rpc ? new Electrobun.Electroview({ rpc }) : null) as {
   rpc: NonNullable<typeof rpc>;
 } | null;
+if (electrobun && detectUiPlatform(undefined, navigator.platform) === "windows") {
+  observeWindowsDropRects(electrobun.rpc.send.setWindowsDropRects);
+}
 const unavailable = (feature: string) => Promise.reject(new Error(`浏览器预览模式无法${feature}`));
 const browserConfigGet = (key: string) => localStorage.getItem(key);
 const browserConfigSet = (key: string, value: string) => {

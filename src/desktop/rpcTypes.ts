@@ -3,6 +3,7 @@ import type { ManagedWhisperRequest, ManagedWhisperSnapshot } from "./transcript
 import type { MergeSubtitleFilesInput, MergeSubtitleFilesResult } from "./subtitles/mergeSubtitleFiles";
 import type { VideoMetadata } from "./videoMetadata";
 import type { RPCSchema } from "electrobun/bun";
+import type { WindowsDropRect, WindowsFileDragEvent } from "./file-drop/windowsFileDragEvent";
 import type { SubtitleMuxProgress } from "./subtitles/subtitleMux";
 import type {
   TranslateSubtitleFileInput,
@@ -68,6 +69,7 @@ export type DesktopRPC = {
       getFasterWhisperStatus: { params: void; response: FasterWhisperStatus };
     };
     messages: {
+      setWindowsDropRects: WindowsDropRect[];
       minimizeWindow: void;
       toggleMaximizeWindow: void;
       closeWindow: void;
@@ -76,6 +78,7 @@ export type DesktopRPC = {
   webview: RPCSchema<{
     requests: {};
     messages: {
+      windowsFileDrag: WindowsFileDragEvent;
       subtitleMuxProgress: SubtitleMuxProgress;
       subtitleTranslationProgress: SubtitleTranslationProgressEvent;
       whisperTranscriptionProgress: WhisperTranscriptionProgressEvent;

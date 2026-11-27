@@ -112,8 +112,8 @@ export const FilePathPicker = ({
   const handleDragOver: DragEventHandler<HTMLDivElement> = (event) => {
     event.preventDefault();
     event.stopPropagation();
+    event.dataTransfer.dropEffect = disabled ? "none" : "copy";
     if (disabled) return;
-    event.dataTransfer.dropEffect = "copy";
     setIsDragActive(true);
   };
 
@@ -160,6 +160,7 @@ export const FilePathPicker = ({
       ) : null}
       <div
         data-file-path-picker-drop={id}
+        data-drop-disabled={disabled || undefined}
         title={isDragActive ? dropTitle : undefined}
         onDragEnter={handleDragOver}
         onDragOver={handleDragOver}

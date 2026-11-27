@@ -19,6 +19,7 @@ import { requestRaw } from "./httpRequest";
 import { createLocalMediaPreviewServer } from "./localMediaPreview";
 import { createLocalFileDropBroker } from "./file-drop/localFileDropBroker";
 import { installNativeFileDropBridge } from "./file-drop/nativeFileDropBridge";
+import { loadWindowsFileDropBridge } from "./file-drop/windowsFileDropBridge";
 import { DESKTOP_RPC_MAX_REQUEST_TIME_MS } from "./rpcRequestPolicy";
 import type { DesktopRPC } from "./rpcTypes";
 import { mergeVideoWithSubtitle } from "./subtitles/subtitleMux";
@@ -48,6 +49,7 @@ const fileDropBroker = createLocalFileDropBroker();
 const nativeFileDropBridge = installNativeFileDropBridge((paths) => {
   fileDropBroker.publish(paths);
 });
+let setWindowsDropRects: ReturnType<typeof loadWindowsFileDropBridge> | undefined;
 
 // 注册 macOS 原生菜单，让菜单、系统快捷键和窗口控制按钮复用平台默认行为。
 ApplicationMenu.setApplicationMenu([
@@ -263,6 +265,7 @@ const rpc: ReturnType<typeof BrowserView.defineRPC<DesktopRPC>> =
       },
     },
     messages: {
+      setWindowsDropRects: rects => setWindowsDropRects?.(rects),
       // Windows 自绘标题栏只发送明确的窗口操作，实际状态由原生窗口决定。
       minimizeWindow: () => mainWindow?.minimize(),
       toggleMaximizeWindow: () => {
@@ -288,6 +291,15 @@ mainWindow = new BrowserWindow({
 Electrobun.events.on(`new-window-open-${mainWindow.webview.id}`, (event: { data: { detail: unknown } }) => {
   openExternalLink(event.data.detail, Utils.openExternal);
 });
+if (process.platform === "win32") {
+  try {
+    if (!mainWindow.ptr) throw new Error("Missing native window handle");
+    setWindowsDropRects = loadWindowsFileDropBridge(mainWindow.ptr, rpc.send.windowsFileDrag);
+  } catch (error) {
+    console.error("[subtitle-duck] Windows native file drop bridge failed to load", error);
+    if (Bun.env.SUBTITLE_DUCK_VERIFY_LOCAL_APP === "1") throw error;
+  }
+}
 if (Bun.env.SUBTITLE_DUCK_VERIFY_LOCAL_APP === "1") {
   console.log("[subtitle-duck] BrowserWindow created");
   if (Bun.env.SUBTITLE_DUCK_VERIFY_READY_FILE) {

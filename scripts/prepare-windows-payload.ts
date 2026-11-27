@@ -17,6 +17,7 @@ await archive.extract(payloadDir);
 for (const file of [
   "bin/launcher.exe",
   "bin/bun.exe",
+  "bin/SubtitleDuckFileDropBridge.dll",
   "Resources/version.json",
   "Resources/main.js",
   "Resources/app/bun/index.js",

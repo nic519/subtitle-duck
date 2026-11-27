@@ -27,7 +27,7 @@ export default {
     win: { icon: "assets/app-icon.ico", bundleCEF: false },
   },
   scripts: {
-    postBuild: "./scripts/set-macos-display-name.ts",
+    postBuild: "./scripts/prepare-desktop-bundle.ts",
     postWrap: "./scripts/set-macos-display-name.ts",
   },
 } satisfies ElectrobunConfig;

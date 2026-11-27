@@ -40,6 +40,7 @@ export const SubtitleMergeDropzone = ({
   <div className="grid min-w-0 gap-3" data-subtitle-merge-import="true">
     <div
       data-subtitle-merge-dropzone="true"
+      data-drop-disabled={disabled || undefined}
       onDragEnterCapture={handleDragOver}
       onDragOverCapture={handleDragOver}
       onDragLeaveCapture={(event) => {

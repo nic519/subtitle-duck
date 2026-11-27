@@ -119,8 +119,21 @@ jobs:
         shell: pwsh
         run: choco install innosetup --yes --no-progress
 
+      - name: Set up Zig
+        uses: mlugg/setup-zig@v2
+        with:
+          version: "0.15.2"
+
       - name: Build Electrobun Windows package
         run: bun run package
+
+      - name: Test Windows file drop target
+        shell: pwsh
+        run: |
+          $exe = Join-Path $env:RUNNER_TEMP "native-drop-test.exe"
+          zig c++ native/windows/LocalFileDropBridge.test.cpp -std=c++17 -municode -DUNICODE -D_UNICODE -lole32 -lshell32 -lgdi32 -luuid -o $exe
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          & $exe (Resolve-Path README.md).Path (Resolve-Path AGENTS.md).Path
 
       - name: Prepare Windows installer payload
         run: bun scripts/prepare-windows-payload.ts
