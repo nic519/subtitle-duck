@@ -173,7 +173,11 @@ scripts/                  # 开发启动、构建、打包与本地验证
 
 ## 本地开发
 
-开发环境使用 Bun 1.4.4，版本记录在 `.bun-version`；CI 从同一文件读取版本，`@types/bun` 也固定为 1.4.4。在项目目录执行：
+开发环境使用 Bun 1.4.4，版本记录在 `.bun-version`；CI 从同一文件读取版本，`@types/bun` 也固定为 1.4.4。
+
+Windows 启动桌面开发环境或构建桌面应用前，需要用 [Zig 0.15.2](https://ziglang.org/download/#release-0.15.2) 编译原生文件拖放桥。将 `zig.exe` 所在目录加入 `PATH`，或将完整的 Zig 安装目录放到项目的 `.hutch/toolchains/zig`，使其中直接包含 `zig.exe` 和 `lib`。
+
+在项目目录执行：
 
 ```bash
 bun install

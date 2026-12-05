@@ -1,4 +1,4 @@
-import { mkdirSync } from "node:fs";
+import { existsSync, mkdirSync } from "node:fs";
 import path from "node:path";
 
 if (process.platform !== "darwin" && process.platform !== "win32") process.exit(0);
@@ -15,10 +15,23 @@ const outputPath = path.join(
   windows ? "SubtitleDuckFileDropBridge.dll" : "libSubtitleDuckFileDropBridge.dylib"
 );
 
+const findZig = (): string => {
+  const zig = Bun.which("zig");
+  if (zig) return zig;
+
+  const localZig = path.join(projectRoot, ".hutch", "toolchains", "zig", "zig.exe");
+  if (existsSync(localZig)) return localZig;
+
+  throw new Error(
+    "Windows 原生文件拖放桥需要 Zig。请安装 Zig 0.15.2 并加入 PATH，" +
+      "或将完整的 Zig 压缩包解压到项目的 .hutch/toolchains/zig（该目录应直接包含 zig.exe 和 lib）。"
+  );
+};
+
 mkdirSync(outputDirectory, { recursive: true });
 
 const bridgeCommand = windows ? [
-  "zig", "c++", sourcePath, "-o", outputPath, "-shared", "-O2",
+  findZig(), "c++", sourcePath, "-o", outputPath, "-shared", "-O2",
   "-DUNICODE", "-D_UNICODE", "-lole32", "-lshell32", "-lgdi32", "-luuid",
 ] : [
   "xcrun",
