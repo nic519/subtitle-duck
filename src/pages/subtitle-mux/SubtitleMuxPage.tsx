@@ -1,7 +1,8 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTheme } from "../../contexts/ThemeContext";
 import { desktopApi } from "../../desktop/client";
 import { SubtitleMuxPageContent } from "./SubtitleMuxPageContent";
+import type { ShortcutEvent } from "../../desktop/rpcTypes";
 import type { SubtitleToolId } from "./subtitleMuxPageTypes";
 import { useSubtitleGeneration } from "./useSubtitleGeneration";
 import { useSubtitleMerge } from "./useSubtitleMerge";
@@ -21,6 +22,14 @@ export const SubtitleMuxPage = ({
   const [activeTool, setActiveTool] =
     useState<SubtitleToolId>(initialActiveTool);
 
+  const navigationChosen = useRef(false);
+  const [pendingShortcut, setPendingShortcut] = useState<ShortcutEvent | null>(null);
+  useEffect(() => desktopApi.subscribeAppShortcut(event => {
+    navigationChosen.current = true;
+    setActiveTool(event.tool);
+    setPendingShortcut(event);
+  }), []);
+
   useEffect(() => {
     if (initialActiveTool !== "merge") {
       void desktopApi.configSet(
@@ -32,16 +41,34 @@ export const SubtitleMuxPage = ({
     void desktopApi
       .configGet(SUBTITLE_MUX_ACTIVE_TOOL_CONFIG_KEY)
       .then((value) => {
-        if (isSubtitleToolId(value)) setActiveTool(value);
+        if (!navigationChosen.current && isSubtitleToolId(value)) setActiveTool(value);
       });
   }, [initialActiveTool]);
 
   const handleChangeActiveTool = (toolId: SubtitleToolId) => {
+    navigationChosen.current = true;
     setActiveTool(toolId);
     void desktopApi.configSet(SUBTITLE_MUX_ACTIVE_TOOL_CONFIG_KEY, toolId);
   };
   const merge = useSubtitleMerge();
   const translation = useSubtitleTranslation();
+  useEffect(() => {
+    if (!pendingShortcut) return;
+    if (pendingShortcut.tool === "merge") {
+      if (merge.isMerging) return;
+      if (pendingShortcut.video) {
+        const paths = [pendingShortcut.video];
+        if (pendingShortcut.subtitle) paths.push(pendingShortcut.subtitle);
+        merge.onDropPaths(paths, true);
+      }
+    } else {
+      if (translation.isTranslatingSubtitle) return;
+      if (pendingShortcut.file) translation.onUseSubtitleTranslationPath(pendingShortcut.file);
+      if (pendingShortcut.target) translation.onChangeSubtitleTranslationTargetLanguage(pendingShortcut.target);
+    }
+    setPendingShortcut(null);
+  }, [pendingShortcut, merge, translation]);
+
   const generation = useSubtitleGeneration();
   return (
     <div

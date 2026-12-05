@@ -17,7 +17,7 @@ const outputPath = path.join(
 
 mkdirSync(outputDirectory, { recursive: true });
 
-const result = Bun.spawnSync(windows ? [
+const bridgeCommand = windows ? [
   "zig", "c++", sourcePath, "-o", outputPath, "-shared", "-O2",
   "-DUNICODE", "-D_UNICODE", "-lole32", "-lshell32", "-lgdi32", "-luuid",
 ] : [
@@ -35,7 +35,8 @@ const result = Bun.spawnSync(windows ? [
   "-shared",
   "-install_name",
   "@executable_path/libSubtitleDuckFileDropBridge.dylib",
-], { cwd: outputDirectory });
+];
+const result = Bun.spawnSync(bridgeCommand, { cwd: outputDirectory });
 
 if (result.exitCode !== 0) {
   process.stderr.write(result.stderr.toString());
@@ -43,3 +44,12 @@ if (result.exitCode !== 0) {
 }
 
 console.log(`[subtitle-duck] built native file drop bridge: ${outputPath}`);
+
+if (windows) {
+  const shortcut = Bun.spawnSync([
+    bridgeCommand[0], "c++", path.join(projectRoot, "native/windows/AppShortcut.cpp"),
+    "-o", path.join(outputDirectory, "SubtitleDuckShortcut.exe"),
+    "-O2", "-municode", "-mwindows", "-lshell32",
+  ]);
+  if (shortcut.exitCode !== 0) throw new Error(shortcut.stderr.toString());
+}

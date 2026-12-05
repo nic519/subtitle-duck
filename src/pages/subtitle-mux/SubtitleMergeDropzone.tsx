@@ -51,7 +51,7 @@ export const SubtitleMergeDropzone = ({
     >
       <div className="flex items-center justify-center gap-2 text-[length:var(--font-size-caption)] text-muted-foreground">
         <Upload className="size-4" />
-        <span>{isDragActive ? "松开以导入" : "同时拖入视频和字幕"}</span>
+        <span>{isDragActive ? "松开以导入" : "同时拖入视频和字幕，或只拖入视频以匹配同名字幕"}</span>
       </div>
       <div className="grid min-w-0 items-start gap-3 md:grid-cols-2 [&_[data-file-path-picker-drop]]:border-0 [&_[data-file-path-picker-drop]]:bg-transparent [&_[data-file-path-picker-drop]]:p-0">
       <FilePathPicker

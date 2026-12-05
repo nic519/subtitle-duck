@@ -9,6 +9,10 @@ if (Bun.env.ELECTROBUN_OS === "macos") {
   if (!buildDirectory) throw new Error("Missing Electrobun build directory");
   const channel = Bun.env.ELECTROBUN_BUILD_ENV;
   const appName = channel === "stable" ? config.app.name : `${config.app.name}-${channel}`;
+  copyFileSync(
+    path.resolve(import.meta.dir, "../native/windows/build/SubtitleDuckShortcut.exe"),
+    path.join(buildDirectory, appName, "bin", "SubtitleDuckShortcut.exe"),
+  );
   const library = "SubtitleDuckFileDropBridge.dll";
   copyFileSync(
     path.resolve(import.meta.dir, "../native/windows/build", library),

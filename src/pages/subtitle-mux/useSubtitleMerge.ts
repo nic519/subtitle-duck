@@ -1,6 +1,7 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { desktopApi } from "../../desktop/client";
 import {
+  isMuxVideo,
   mergeSubtitleMuxDraftWithDropPaths,
   type SubtitleMuxDraft,
 } from "../../subtitle-mux/subtitleMuxModel";
@@ -103,16 +104,40 @@ export function useSubtitleMerge() {
     });
   }, []);
 
-  const handleDropPaths = (paths: string[]) => {
-    const nextDraft = mergeSubtitleMuxDraftWithDropPaths(draft, paths);
-    setDraft(nextDraft);
+  const selectionRevision = useRef(0);
+  const handleDropPaths = (paths: string[], newRequest = false) => {
+    const revision = ++selectionRevision.current;
+    const singleVideo = paths.length === 1 && isMuxVideo(paths[0]);
+    // 先单选字幕再选视频时保留它。更换视频或从协议导入时重新配对。
+    const base = newRequest || (singleVideo && draft.videoPath && paths[0] !== draft.videoPath)
+      ? EMPTY_DRAFT : draft;
+    const next = mergeSubtitleMuxDraftWithDropPaths(base, paths);
+    setDraft(next);
     setProgressMessage(null);
     setMergeProgressPercent(null);
-    setMergeStatus(
-      nextDraft.error
-        ? { tone: "error", message: nextDraft.error }
-        : { tone: "neutral", message: "已选择视频和字幕，准备合并" },
-    );
+
+    if (singleVideo && next.videoPath && !next.subtitlePath && desktopApi.isDesktop) {
+      const videoPath = next.videoPath;
+      setMergeStatus({ tone: "neutral", message: "正在查找同目录下的同名字幕" });
+      void desktopApi.findMatchingSubtitle(videoPath).then(subtitlePath => {
+        if (selectionRevision.current !== revision) return;
+        if (subtitlePath) {
+          setDraft(mergeSubtitleMuxDraftWithDropPaths(next, [subtitlePath]));
+        }
+        setMergeStatus({
+          tone: "neutral",
+          message: subtitlePath ? "已选中同名字幕，可更换" : "未找到同名字幕，请选择字幕文件",
+        });
+      }).catch(() => {
+        if (selectionRevision.current === revision) {
+          setMergeStatus({ tone: "error", message: "无法读取视频所在目录，请手动选择字幕文件" });
+        }
+      });
+      return;
+    }
+    setMergeStatus(next.error
+      ? { tone: "error", message: next.error }
+      : { tone: "neutral", message: "已选择视频和字幕，准备合并" });
   };
 
   const handleChoosePath = async (kind: "video" | "subtitle") => {
@@ -122,17 +147,7 @@ export function useSubtitleMerge() {
           ? await desktopApi.selectSubtitleMuxVideoFile()
           : await desktopApi.selectSubtitleMuxSubtitleFile();
       if (!selectedPath) return;
-      const nextDraft = mergeSubtitleMuxDraftWithDropPaths(draft, [
-        selectedPath,
-      ]);
-      setDraft(nextDraft);
-      setProgressMessage(null);
-      setMergeProgressPercent(null);
-      setMergeStatus(
-        nextDraft.error
-          ? { tone: "error", message: nextDraft.error }
-          : { tone: "neutral", message: "已选择视频和字幕，准备合并" },
-      );
+      handleDropPaths([selectedPath]);
     } catch (error) {
       setMergeStatus({
         tone: "error",
@@ -229,6 +244,7 @@ export function useSubtitleMerge() {
     onRefreshFfmpegStatus: () => void refreshFfmpegStatus(),
     onStart: () => void handleStart(),
     onClear: () => {
+      ++selectionRevision.current;
       setDraft(EMPTY_DRAFT);
       setProgressMessage(null);
       setMergeProgressPercent(null);

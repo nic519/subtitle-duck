@@ -4,11 +4,13 @@ const VIDEO_EXTENSIONS = new Set([
   ".avi",
   ".mov",
   ".wmv",
+  ".webm",
   ".m4v",
   ".ts",
 ]);
 
-const SUBTITLE_EXTENSIONS = new Set([".srt", ".ass", ".ssa"]);
+export const subtitleMuxExtensions = [".srt", ".ass", ".ssa"];
+const SUBTITLE_EXTENSIONS = new Set(subtitleMuxExtensions);
 const COMMON_UNSUPPORTED_SUBTITLE_EXTENSIONS = new Set([
   ".vtt",
   ".sub",
@@ -48,6 +50,9 @@ const hasSupportedExtension = (
   filePath: string,
   extensions: Set<string>
 ): boolean => extensions.has(getPathParts(filePath).extension);
+
+export const isMuxVideo = (filePath: string) => hasSupportedExtension(filePath, VIDEO_EXTENSIONS);
+export const isMuxSubtitle = (filePath: string) => hasSupportedExtension(filePath, SUBTITLE_EXTENSIONS);
 
 export const buildSubtitleMuxOutputPath = (
   videoPath: string,

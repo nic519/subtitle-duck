@@ -39,6 +39,11 @@ SetupLogging=yes
 [Files]
 Source: "{#SourceDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 
+[Registry]
+Root: HKCU; Subkey: "Software\Classes\subtitle-duck"; ValueType: string; ValueData: "URL:Subtitle Duck"; Flags: uninsdeletekey
+Root: HKCU; Subkey: "Software\Classes\subtitle-duck"; ValueName: "URL Protocol"; ValueType: string; ValueData: ""
+Root: HKCU; Subkey: "Software\Classes\subtitle-duck\shell\open\command"; ValueType: string; ValueData: """{app}\bin\SubtitleDuckShortcut.exe"" ""%1"""
+
 [Dirs]
 Name: "{localappdata}\com.subtitleduck.app\stable\logs"
 

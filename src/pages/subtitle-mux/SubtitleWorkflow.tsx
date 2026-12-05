@@ -46,12 +46,7 @@ export const subtitleTools: Array<{
   { id: "translate", label: "字幕翻译", icon: Languages },
 ];
 
-export const subtitleTranslationLanguageOptions = [
-  { value: "zh-CN", label: "中文" },
-  { value: "en", label: "英语" },
-  { value: "ja", label: "日语" },
-  { value: "ko", label: "韩语" },
-];
+export { subtitleTranslationLanguageOptions } from "../../subtitle-mux/appShortcut";
 
 export const getPathTail = (path: string | null): string | null => {
   if (!path) return null;

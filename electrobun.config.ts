@@ -6,7 +6,7 @@ const packageJson = JSON.parse(readFileSync(new URL("./package.json", import.met
 export default {
   // Bun.Archive, used by Electrobun's stable updater bundle, cannot archive
   // non-ASCII paths. The macOS post-build hook still sets the visible name to “字幕鸭”.
-  app: { name: "subtitle-duck", identifier: "com.subtitleduck.app", version: packageJson.version },
+  app: { name: "subtitle-duck", identifier: "com.subtitleduck.app", urlSchemes: ["subtitle-duck"], version: packageJson.version },
   runtime: { exitOnLastWindowClosed: true },
   build: {
     // 升级框架时保留 Bun，避免同时改变原生 FFI 和子进程的运行环境。

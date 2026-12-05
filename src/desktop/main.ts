@@ -21,7 +21,9 @@ import { createLocalFileDropBroker } from "./file-drop/localFileDropBroker";
 import { installNativeFileDropBridge } from "./file-drop/nativeFileDropBridge";
 import { loadWindowsFileDropBridge } from "./file-drop/windowsFileDropBridge";
 import { DESKTOP_RPC_MAX_REQUEST_TIME_MS } from "./rpcRequestPolicy";
-import type { DesktopRPC } from "./rpcTypes";
+import { findMatchingSubtitle } from "./subtitles/findMatchingSubtitle";
+import { parseAppShortcut } from "../subtitle-mux/appShortcut";
+import type { DesktopRPC, ShortcutEvent } from "./rpcTypes";
 import { mergeVideoWithSubtitle } from "./subtitles/subtitleMux";
 import { translateSubtitleFile } from "./subtitles/subtitleTranslation";
 import { mergeSubtitleFiles } from "./subtitles/mergeSubtitleFiles";
@@ -42,6 +44,23 @@ const managedWhisper = createManagedWhisper({
 });
 
 let mainWindow: BrowserWindow | null = null;
+let latestShortcut: ShortcutEvent | null = null;
+let rendererSubscribed = false;
+function receiveShortcut(raw: string) {
+  const shortcut = parseAppShortcut(raw, process.platform === "win32");
+  if (!shortcut) return;
+  latestShortcut = { ...shortcut, revision: (latestShortcut?.revision ?? 0) + 1 };
+  if (mainWindow) {
+    if (mainWindow.isMinimized()) mainWindow.unminimize();
+    mainWindow.activate();
+    if (rendererSubscribed) rpc.send.appShortcut(latestShortcut);
+  }
+}
+Electrobun.events.on("open-url", (event: { data: { url: string } }) => receiveShortcut(event.data.url));
+if (process.platform === "win32" && process.env.SUBTITLE_DUCK_SHORTCUT) {
+  receiveShortcut(process.env.SUBTITLE_DUCK_SHORTCUT);
+  delete process.env.SUBTITLE_DUCK_SHORTCUT;
+}
 const activeTranscriptions = new Map<string, AbortController>();
 const activeSubtitleTranslations = new Map<string, AbortController>();
 const previewServer = createLocalMediaPreviewServer();
@@ -140,6 +159,11 @@ const rpc: ReturnType<typeof BrowserView.defineRPC<DesktopRPC>> =
   maxRequestTime: DESKTOP_RPC_MAX_REQUEST_TIME_MS,
   handlers: {
     requests: {
+      findMatchingSubtitle: ({ videoPath }) => findMatchingSubtitle(videoPath),
+      getAppShortcut: () => {
+        rendererSubscribed = true;
+        return latestShortcut;
+      },
       isWindowMaximized: () => mainWindow?.isMaximized() ?? false,
       configGet: ({ key }) => configGet(key),
       configSet: async ({ key, value }) => {

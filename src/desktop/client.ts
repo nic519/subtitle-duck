@@ -4,6 +4,7 @@ import Electrobun, { Electroview } from "electrobun/view";
 import { DESKTOP_RPC_MAX_REQUEST_TIME_MS } from "./rpcRequestPolicy";
 import type {
   DesktopRPC,
+  ShortcutEvent,
   SubtitleTranslationProgressEvent,
   WhisperTranscriptionProgressEvent,
 } from "./rpcTypes";
@@ -18,6 +19,7 @@ import { detectUiPlatform } from "../utils/platform";
 const isElectrobun = Boolean(window.__electrobun);
 type Listener<T> = (value: T) => void;
 
+const shortcutListeners = new Set<Listener<ShortcutEvent>>();
 const muxListeners = new Set<Listener<SubtitleMuxProgress>>();
 const translationListeners = new Set<Listener<SubtitleTranslationProgressEvent>>();
 const transcriptionListeners = new Set<Listener<WhisperTranscriptionProgressEvent>>();
@@ -28,6 +30,7 @@ const rpc = isElectrobun
       handlers: {
         requests: {},
         messages: {
+          appShortcut: event => shortcutListeners.forEach(listener => listener(event)),
           windowsFileDrag: dispatchWindowsFileDrag,
           subtitleMuxProgress: (progress) => muxListeners.forEach((listener) => listener(progress)),
           subtitleTranslationProgress: (progress) => translationListeners.forEach((listener) => listener(progress)),
@@ -84,6 +87,19 @@ subtitleGenerationTaskSession.subscribe(task => {
 });
 
 export const desktopApi = {
+  findMatchingSubtitle: (videoPath: string) => electrobun?.rpc.request.findMatchingSubtitle({ videoPath }) ?? Promise.resolve(null),
+  subscribeAppShortcut(listener: Listener<ShortcutEvent>) {
+    let latestRevision = 0;
+    const receive = (event: ShortcutEvent | null) => {
+      if (event && event.revision > latestRevision && shortcutListeners.has(receive)) {
+        latestRevision = event.revision;
+        listener(event);
+      }
+    };
+    shortcutListeners.add(receive);
+    void electrobun?.rpc.request.getAppShortcut().then(receive);
+    return () => { shortcutListeners.delete(receive); };
+  },
   isDesktop: isElectrobun,
   // 浏览器预览不模拟原生操作，标题栏按钮由组件禁用。
   isWindowMaximized: () => electrobun?.rpc.request.isWindowMaximized() ?? Promise.resolve(false),

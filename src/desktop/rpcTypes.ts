@@ -32,9 +32,13 @@ type CliStatus = {
   error: string | null;
 };
 
+export type ShortcutEvent = { revision: number } & import("../subtitle-mux/appShortcut").AppShortcut;
+
 export type DesktopRPC = {
   bun: RPCSchema<{
     requests: {
+      findMatchingSubtitle: { params: { videoPath: string }; response: string | null };
+      getAppShortcut: { params: void; response: ShortcutEvent | null };
       isWindowMaximized: { params: void; response: boolean };
       configGet: { params: { key: string }; response: string | null };
       configSet: { params: { key: string; value: string }; response: string };
@@ -78,6 +82,7 @@ export type DesktopRPC = {
   webview: RPCSchema<{
     requests: {};
     messages: {
+      appShortcut: ShortcutEvent;
       windowsFileDrag: WindowsFileDragEvent;
       subtitleMuxProgress: SubtitleMuxProgress;
       subtitleTranslationProgress: SubtitleTranslationProgressEvent;
